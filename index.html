@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#120d24">
+<title>يوتوبيا — مدينة الحماية</title>
+<link rel="stylesheet" href="css/style.css">
+<script>
+/* ===== حارس: بانر أخطاء كبير وواضح + زر بدء بيشتغل حتى لو كل السكربتات وقعت ===== */
+(function () {
+  window.__UTOPIA_ERRORS = window.__UTOPIA_ERRORS || [];
+  var count = 0;
+  function paint() {
+    var el = document.getElementById('err-banner');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'err-banner';
+      el.setAttribute('dir', 'ltr');
+      el.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:2147483647;background:#8a0f1e;color:#fff;' +
+        'font:700 17px/1.55 system-ui,-apple-system,sans-serif;padding:14px 16px;max-height:70vh;overflow:auto;' +
+        'white-space:pre-wrap;word-break:break-word;border-bottom:4px solid #ffd166;' +
+        'box-shadow:0 6px 24px rgba(0,0,0,.6);';
+      (document.body || document.documentElement).appendChild(el);
+    }
+    var head = 'حصل خطأ في الصفحة — عدد الأخطاء: ' + count + '\n';
+    el.textContent = head + window.__UTOPIA_ERRORS.slice(0, 6).join('\n\n');
+    el.style.display = 'block';
+  }
+  window.UTOPIA_REPORT = function (err, where) {
+    var msg = (err && (err.message || err.reason || err)) + '';
+    var stack = (err && (err.stack || (err.reason && err.reason.stack))) || '';
+    var at = '';
+    try {
+      var m = stack.split('\n')[1] || '';
+      at = m.trim();
+    } catch (e) {}
+    var line = '[' + (where || 'خطأ') + '] ' + msg + (at ? '\n' + at : '');
+    window.__UTOPIA_ERRORS.push(line);
+    count++;
+    paint();
+  };
+  window.addEventListener('error', function (e) {
+    var f = (e.filename || '').split('/').pop();
+    window.UTOPIA_REPORT(e.error || e.message, 'onerror ' + f + ':' + e.lineno);
+  });
+  window.addEventListener('unhandledrejection', function (e) {
+    window.UTOPIA_REPORT(e.reason || 'unhandled rejection', 'promise');
+  });
+  /* زر البدء: ينقل الشاشة بنفسه، مش معتمد على أي سكربت تاني */
+  function bindStart() {
+    var b = document.getElementById('btn-start');
+    if (!b || b.__guardBound) return;
+    b.__guardBound = true;
+    b.addEventListener('click', function () {
+      /* التطبيق نفسه هو اللي يودّي للمحطة، عشان الكلام والبطاقات تشتغل.
+         لو التطبيق ربط الزرار بنفسه، ما نكررش النداء (النداء المكرر كان
+         بيخلّي سطر المحطة يتشغّل مرتين). الشاشة بتتغيّر يدويًا بس لو
+         التطبيق مش موجود أو ما ربطش الزرار. */
+      try {
+        if (b.__appBound) return;
+        if (window.UtopiaApp && window.UtopiaApp.showScreen) {
+          window.UtopiaApp.showScreen('hub');
+          return;
+        }
+        var o = document.getElementById('screen-opening');
+        var h = document.getElementById('screen-hub');
+        if (o) o.classList.remove('is-active');
+        if (h) h.classList.add('is-active');
+        var hud = document.getElementById('hud');
+        if (hud) hud.classList.remove('is-hidden');
+      } catch (err) { window.UTOPIA_REPORT(err, 'guard-start'); }
+    });
+    /* لو التطبيق نفسه ما اشتغلش خلال ٣ ثواني، نقولها بالعربي وبوضوح */
+    setTimeout(function () {
+      if (!window.UtopiaApp) {
+        window.UTOPIA_REPORT('التطبيق ما اشتغلش على المتصفح ده (السكربتات ما حملتش). ' +
+          'جرب تفتح الملف في Chrome، وابعت صورة الشاشة دي.', 'startup');
+      }
+    }, 3000);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindStart);
+  else bindStart();
+})();
+</script>
+
+</head>
+<body>
+<div id="app">
+
+  <!-- ===================== شريط الحالة ===================== -->
+  <header id="hud" class="hud is-hidden">
+    <button class="hud-btn" id="btn-home" title="الرئيسية" aria-label="الرئيسية">⌂</button>
+    <div class="stat" id="stat-money" title="فلوس المدينة"><span class="ico" data-icon="coin"></span><b id="val-money">0</b></div>
+    <div class="stat" id="stat-stars" title="نجوم الدفاع"><span class="ico" data-icon="star"></span><b id="val-stars">0</b></div>
+    <div class="grow"></div>
+    <button class="hud-btn" id="btn-sound" title="الصوت" aria-label="الصوت"></button>
+    <button class="hud-btn" id="btn-credits" title="الأصوات وحقوقها" aria-label="الأصوات وحقوقها">i</button>
+    <button class="hud-btn teacher" id="btn-teacher" title="فتح كل المراحل للتجربة">وضع المعلم</button>
+  </header>
+
+  <div id="teacher-banner" class="teacher-banner is-hidden">وضع المعلم مفعل — المراحل كلها مفتوحة للتجربة</div>
+
+  <!-- ===================== 1) شاشة البداية ===================== -->
+  <section id="screen-opening" class="screen is-active">
+    <div class="opening-bg"></div>
+    <div class="opening-veil"></div>
+    <div class="opening-content">
+      <h1 class="logo">يوتوبيا</h1>
+      <p class="opening-voice" id="opening-voice">
+        <button class="speak" data-audio="opening.voice" aria-label="اسمع">🔊</button>
+        أهلا يا بطل. أنا حامي المدينة. يوتوبيا فاضية، ومحتاجة حد يبنيها ويحميها.
+      </p>
+      <p class="opening-mission" id="opening-mission">
+        <button class="speak" data-audio="opening.mission" aria-label="اسمع">🔊</button>
+        مهمتك: تتعلم حرف ورقم وجملة، وتاخد فلوس ونجوم، وتبني مدينة يوتوبيا وتحمي كل الناس من الوحوش اللي بره السور.
+      </p>
+      <button class="btn-primary big" id="btn-start">ابدأ الحماية</button>
+      <button class="credits-link" id="btn-credits-opening">الأصوات وحقوقها</button>
+    </div>
+  </section>
+
+  <!-- ===================== 2) المحطة الرئيسية ===================== -->
+  <section id="screen-hub" class="screen">
+    <div class="hub-bg"></div>
+    <div class="hub-inner">
+      <h2 class="hub-title"><button class="speak" data-audio="ui.screen.hub" aria-label="اسمع">🔊</button>اختار هتتعلم إيه النهارده؟</h2>
+      <button class="btn-primary big street-open" id="btn-street"><span data-icon="resident" class="street-ico"></span>ادخل المدينة وامشي فيها</button>
+      <button class="btn-ghost hub-exit" id="btn-exit">اقفل اللعبة</button>
+      <div class="hub-grid">
+        <button class="hub-card" id="card-letters">
+          <span class="hub-icon" data-icon="letters"></span>
+          <span class="hub-name">تعلم الحروف</span>
+          <span class="hub-sub" id="letters-sub">مفتوح</span>
+        </button>
+        <button class="hub-card" id="card-numbers">
+          <span class="hub-lock" data-icon="lock"></span>
+          <span class="hub-icon" data-icon="numbers"></span>
+          <span class="hub-name">تعلم الأرقام</span>
+          <span class="hub-sub" id="numbers-sub">مقفول</span>
+        </button>
+        <button class="hub-card" id="card-sentences">
+          <span class="hub-lock" data-icon="lock"></span>
+          <span class="hub-icon" data-icon="book"></span>
+          <span class="hub-name">بناء الجمل</span>
+          <span class="hub-sub" id="sentences-sub">مقفول</span>
+        </button>
+      </div>
+      <button class="btn-city" id="card-city"><span data-icon="city"></span> روح مدينة يوتوبيا</button>
+      <button class="btn-city btn-maze" id="card-maze"><span data-icon="letters"></span> المتاهة: ١٠ مراحل</button>
+    </div>
+  </section>
+
+  <!-- ===================== قوائم المحتوى ===================== -->
+  <section id="screen-letters" class="screen">
+    <div class="list-head">
+      <h2>الحروف</h2>
+      <p class="hint">اختار حرف وابدأ الدرس.</p>
+    </div>
+    <div class="card-grid" id="list-letters"></div>
+  </section>
+
+  <section id="screen-numbers" class="screen">
+    <div class="list-head">
+      <h2>الأرقام</h2>
+      <p class="hint">كل رقم تخلصه بياخدك نجمة ⭐ للدفاع عن المدينة.</p>
+    </div>
+    <div class="card-grid" id="list-numbers"></div>
+  </section>
+
+  <section id="screen-sentences" class="screen">
+    <div class="list-head">
+      <h2>بناء الجمل</h2>
+      <p class="hint">كل جملة بتجيب ساكن جديد للمدينة وفلوس.</p>
+    </div>
+    <div class="card-grid" id="list-sentences"></div>
+  </section>
+
+  <!-- ===================== 7) المدينة ===================== -->
+  <section id="screen-city" class="screen">
+    <div id="city-viewport" class="city-viewport">
+      <div id="city-world" class="city-world">
+        <div class="city-bg"></div>
+        <div class="rune-layer"></div>
+        <div class="cloud-layer"><i></i><i></i><i></i></div>
+        <div id="plots-layer" class="plots-layer"></div>
+        <div id="items-layer" class="items-layer"></div>
+        <div id="residents-layer" class="residents-layer"></div>
+        <div id="monsters-layer" class="monsters-layer"></div>
+      </div>
+    </div>
+    <div class="city-tools">
+      <button class="tool-btn" id="zoom-in" aria-label="تكبير">＋</button>
+      <button class="tool-btn" id="zoom-out" aria-label="تصغير">－</button>
+      <button class="tool-btn" id="zoom-reset" aria-label="إعادة">⤢</button>
+    </div>
+    <button class="btn-primary city-walk" id="btn-city-walk">امشي في المدينة من جواها 🚶</button>
+    <div class="city-tip" id="city-tip">دوس على أي مكان مضيء عشان تبني</div>
+  </section>
+
+  <!-- ===================== الدرس (طبقة) ===================== -->
+  <div id="overlay-lesson" class="overlay is-hidden">
+    <div class="lesson-top">
+      <div class="lesson-dots" id="lesson-dots"></div>
+      <div class="grow"></div>
+      <button class="hud-btn" id="btn-lesson-close" aria-label="قفل">✕</button>
+    </div>
+    <div id="lesson-stage" class="lesson-stage"></div>
+  </div>
+
+  <!-- ===================== ورقة البناء (طبقة) ===================== -->
+  <div id="overlay-build" class="overlay is-hidden">
+    <div class="sheet-card">
+      <div class="sheet-head">
+        <h2 id="sheet-title">ابني إيه هنا؟</h2>
+        <button class="hud-btn" id="btn-sheet-close" aria-label="قفل">✕</button>
+      </div>
+      <p class="sheet-note" id="sheet-note"></p>
+      <div class="sheet-items" id="sheet-items"></div>
+    </div>
+  </div>
+
+  <!-- ===================== المكافأة (طبقة) ===================== -->
+  <div id="overlay-reward" class="overlay is-hidden">
+    <div class="reward-card">
+      <div class="reward-emoji" id="reward-emoji"></div>
+      <h2 id="reward-title">أحسنت!</h2>
+      <p id="reward-text"></p>
+      <button class="btn-primary" id="btn-reward-city">روح ابني المدينة</button>
+      <button class="btn-ghost" id="btn-reward-next">كمل تعلم</button>
+    </div>
+  </div>
+
+  <!-- ===================== حقوق الأصوات ===================== -->
+  <div id="overlay-credits" class="overlay is-hidden">
+    <div class="credits-card">
+      <div class="sheet-head">
+        <h2 id="credits-title">الأصوات وحقوقها</h2>
+        <button class="hud-btn" id="btn-credits-close" aria-label="قفل">✕</button>
+      </div>
+      <p class="credits-intro" id="credits-intro"></p>
+      <div class="credits-list" id="credits-list"></div>
+      <p class="credits-note" id="credits-note"></p>
+    </div>
+  </div>
+
+  <!-- ===================== مراحل المتاهة ===================== -->
+  <div id="overlay-maze-levels" class="overlay is-hidden">
+    <div class="credits-card">
+      <div class="sheet-head">
+        <h2>المتاهة — ١٠ مراحل</h2>
+        <button class="hud-btn" id="btn-maze-close" aria-label="قفل">✕</button>
+      </div>
+      <p class="credits-intro">كل مرحلة أكبر من اللي قبلها. خلص المرحلة عشان اللي بعدها تفتح.</p>
+      <div class="maze-levels" id="maze-levels"></div>
+      <button class="btn-ghost" id="btn-maze-random">متاهة جديدة عشوائية</button>
+      <p class="credits-note">المولد العشوائي شغال زي ما هو، والمراحل العشرة اتولدوا بنفس الخوارزمية واتحفظوا.</p>
+    </div>
+  </div>
+
+  <div id="overlay-maze-play" class="overlay is-hidden">
+    <div class="credits-card">
+      <div class="sheet-head">
+        <h2 id="maze-play-title">المتاهة</h2>
+        <button class="hud-btn" id="btn-maze-play-close" aria-label="قفل">✕</button>
+      </div>
+      <div id="maze-play-host"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast is-hidden"></div>
+</div>
+
+<script src="js/icons.js"></script>
+<script src="js/credits.js"></script>
+<script src="js/data.js"></script>
+<script src="js/arabic.js"></script>
+<script src="audio/audio-manifest.js"></script>
+<script src="js/algorithms.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/speech.js"></script>
+<script src="js/maze-levels.js"></script>
+<script src="js/maze.js"></script>
+<script src="js/writing.js"></script>
+<script src="js/celebrate.js"></script>
+<script src="js/lesson.js"></script>
+<script src="js/city.js"></script>
+<script src="js/street-embed.js"></script>
+<script src="js/app.js"></script>
+  <div class="overlay is-hidden" id="overlay-street">
+    <button class="overlay-close" id="btn-street-close" aria-label="قفل">✕</button>
+    <iframe id="street-frame" class="street-frame" title="شارع يوتوبيا" allow="autoplay"></iframe>
+  </div>
+  <section id="screen-bye" class="screen">
+    <div class="bye-card">
+      <div class="bye-emoji" aria-hidden="true">
+        <svg viewBox="0 0 120 120" width="96" height="96">
+          <circle cx="60" cy="60" r="52" fill="none" stroke="#ffcf7a" stroke-width="3" opacity=".55"/>
+          <path d="M78 26a38 38 0 1 0 0 68 30 30 0 1 1 0-68z" fill="#ffd98a"/>
+          <circle cx="86" cy="40" r="5" fill="#ffcf7a"/>
+          <circle cx="98" cy="58" r="3" fill="#ffcf7a"/>
+          <circle cx="88" cy="74" r="4" fill="#ffcf7a"/>
+        </svg>
+      </div>
+      <h2>شكراً يا بطل</h2>
+      <p>المدينة هتفضل مستنياك. تقدر تقفل التاب من فوق، أو ترجع تلعب تاني.</p>
+      <button class="btn-primary" id="btn-bye-back">ارجع ألعب</button>
+    </div>
+  </section>
+</body>
+</html>
